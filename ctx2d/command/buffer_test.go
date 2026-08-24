@@ -1,9 +1,17 @@
 package command
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
 
 func TestExecutorProtocolOpcodes(t *testing.T) {
-	if ClearRect != 1 || StrokePath != 34 || SelectTarget != 35 || DrawImage != 36 || Reset != 61 || FillPathRule != 63 || PutImageData != 66 {
-		t.Fatalf("opcode values changed; update ctx2d/executor.js with the binary protocol")
-	}
+	assert.EqualValues(t, ClearRect, 1)
+	assert.EqualValues(t, StrokePath, 34)
+	assert.EqualValues(t, SelectTarget, 35)
+	assert.EqualValues(t, DrawImage, 36)
+	assert.EqualValues(t, Reset, 61)
+	assert.EqualValues(t, FillPathRule, 63)
+	assert.EqualValues(t, PutImageData, 66)
 }
