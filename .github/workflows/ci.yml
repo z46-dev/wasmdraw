@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Install gopls
+        run: go install golang.org/x/tools/gopls@latest
+
+      - name: Run gopls quality checks
+        shell: bash
+        run: |
+          set -o pipefail
+          diagnostics_file="$(mktemp)"
+          find . -path ./.git -prune -o -type f -name '*.go' -print0 |
+            xargs -0 -r gopls check |
+            tee "$diagnostics_file"
+          if [[ -s "$diagnostics_file" ]]; then
+            echo "gopls reported diagnostics."
+            exit 1
+          fi
+
+      - name: Check Go formatting
+        shell: bash
+        run: |
+          files="$(find . -path ./.git -prune -o -type f -name '*.go' -print0 | xargs -0 -r gofmt -l)"
+          if [[ -n "$files" ]]; then
+            echo "$files"
+            exit 1
+          fi
+
+      - name: Check module files
+        run: go mod tidy -diff
+
+      - name: Check native Go correctness
+        run: go vet ./...
+
+      - name: Check WASM Go correctness
+        run: GOOS=js GOARCH=wasm go vet ./...
+
+      - name: Run Go tests with race detector
+        run: go test -race ./...
+
+      - name: Run command protocol tests
+        run: |
+          node scripts/test-ctx2d-executor.mjs
+          node scripts/test-webgl-executor.mjs
+
+      - name: Build WASM examples
+        run: |
+          chmod +x ./scripts/build.bash
+          ./scripts/build.bash
+
+  vulnerability-scan:
+    name: Vulnerability scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Scan Go dependencies and code
+        uses: golang/govulncheck-action@v1
+        with:
+          repo-checkout: false
+          go-version-file: go.mod
+          go-package: ./...
+
+      - name: Install gosec
+        run: go install github.com/securego/gosec/v2/cmd/gosec@latest
+
+      - name: Run Go security analysis
+        # WASM is limited to 32-bit lengths, and example randomness is visual.
+        run: GOOS=js GOARCH=wasm gosec -exclude=G115,G404 -exclude-generated ./...
