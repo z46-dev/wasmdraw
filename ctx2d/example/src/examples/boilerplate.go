@@ -18,6 +18,6 @@ func ProvideContext(cvs *wasmdraw.CanvasElement, c *ctx2d.Context) {
 }
 
 var (
-	Examples     = []func(float64, float64, float64){TriangleExample, SnowExample, FireworksExample, PatternExample, ParticlesExample, RaytracedExample}
-	ExampleNames = []string{"Triangle", "Snow", "Fireworks", "Pattern", "Particles", "Raytraced Solar System"}
+	Examples     = []func(float64, float64, float64){TriangleExample, SnowExample, FireworksExample, PatternExample, ParticlesExample, RaytracedExample, GIFExample}
+	ExampleNames = []string{"Triangle", "Snow", "Fireworks", "Pattern", "Particles", "Raytraced Solar System", "Animated GIF"}
 )

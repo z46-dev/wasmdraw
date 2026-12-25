@@ -106,3 +106,38 @@ func (c *Context) TexSubImage2DSource(target Enum, level, xOffset, yOffset int, 
 	self = c
 	return
 }
+
+// UpdateGIFTexture binds and uploads a GIF texture only when its displayed frame changes.
+func (c *Context) UpdateGIFTexture(texture *Texture, animation *wasmdraw.GIF) (self *Context) {
+	if texture == nil || animation == nil {
+		self = c
+		return
+	}
+
+	var source wasmdraw.Source = animation.WasmDrawSource()
+	if !source.Ready() {
+		self = c
+		return
+	}
+	source.Prepare()
+	c.BindTexture(Texture2D, texture)
+	if c.gifTextures == nil {
+		c.gifTextures = make(map[uint32]gifTextureState)
+	}
+	var state gifTextureState
+	var exists bool
+	if state, exists = c.gifTextures[texture.id]; !exists || state.sourceID != source.ID() {
+		c.TexParameteri(Texture2D, TextureMinFilter, Linear)
+		c.TexParameteri(Texture2D, TextureMagFilter, Linear)
+		c.TexParameteri(Texture2D, TextureWrapS, ClampToEdge)
+		c.TexParameteri(Texture2D, TextureWrapT, ClampToEdge)
+		c.TexImage2DSource(Texture2D, 0, RGBA, RGBA, UnsignedByte, animation)
+		c.gifTextures[texture.id] = gifTextureState{sourceID: source.ID(), revision: animation.FrameRevision()}
+	} else if state.revision != animation.FrameRevision() {
+		c.TexSubImage2DSource(Texture2D, 0, 0, 0, RGBA, UnsignedByte, animation)
+		c.gifTextures[texture.id] = gifTextureState{sourceID: source.ID(), revision: animation.FrameRevision()}
+	}
+
+	self = c
+	return
+}

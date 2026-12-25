@@ -564,6 +564,8 @@ func (c *Context) DrawImage(source wasmdraw.CanvasImageSource, args ...float64) 
 		c.commands.Op(command.SelectTarget).U32(dependency.targetID).Raw(dependency.commands.Bytes)
 		dependency.commands.Reset()
 		c.commands.Op(command.SelectTarget).U32(c.targetID)
+	} else {
+		resource.Prepare()
 	}
 
 	if !registeredSources[resource.ID()] {

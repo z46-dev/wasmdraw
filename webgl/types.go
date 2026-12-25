@@ -16,19 +16,25 @@ type (
 	Offset   = int
 
 	Context struct {
-		canvas    *wasmdraw.CanvasElement
-		value     js.Value
-		frameLoop *wasmdraw.FrameLoop
-		executor  js.Value
-		jsBuffer  js.Value
-		commands  *command.Buffer
-		recording bool
-		nextID    uint32
-		version   int
+		canvas      *wasmdraw.CanvasElement
+		value       js.Value
+		frameLoop   *wasmdraw.FrameLoop
+		executor    js.Value
+		jsBuffer    js.Value
+		commands    *command.Buffer
+		recording   bool
+		nextID      uint32
+		version     int
+		gifTextures map[uint32]gifTextureState
 
 		OnFrame           func(dt, width, height float64)
 		OnContextLost     func()
 		OnContextRestored func()
+	}
+
+	gifTextureState struct {
+		sourceID uint32
+		revision uint64
 	}
 
 	Options struct {

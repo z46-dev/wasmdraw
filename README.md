@@ -74,6 +74,56 @@ ctx.OnFrame = func(dt, width, height float64) {
 For a decoded, transferable browser resource, use
 `wasmdraw.LoadImageBitmap`. Call `Close` when the bitmap is no longer needed.
 
+WebGL and WebGL2 consume the same image sources as textures. Bind a texture,
+then upload the browser-owned image without copying its pixels through Go:
+
+```go
+var image *wasmdraw.Image = wasmdraw.NewImage()
+var texture *webgl.Texture = gl.CreateTexture()
+gl.BindTexture(webgl.Texture2D, texture)
+gl.TexParameteri(webgl.Texture2D, webgl.TextureMinFilter, webgl.Linear)
+gl.TexParameteri(webgl.Texture2D, webgl.TextureMagFilter, webgl.Linear)
+
+image.OnLoad = func() {
+	gl.BindTexture(webgl.Texture2D, texture)
+	gl.TexImage2DSource(webgl.Texture2D, 0, webgl.RGBA, webgl.RGBA, webgl.UnsignedByte, image)
+}
+
+image.SetSrc("/assets/landscape.jpg")
+```
+
+The resulting texture can be sampled by a shader on any geometry. The WebGL
+and WebGL2 examples include a mouse-orbit pyramid with a different stock photo
+on each side. Those four images are stored in `assets/` so the examples work
+without fetching image files at runtime; their Unsplash sources are listed in
+[`assets/README.md`](assets/README.md).
+
+The Canvas 2D example cycle also includes an animated GIF. The WebGL and WebGL2
+pyramid bases use that GIF as an animated texture. `wasmdraw.GIF` decodes and
+composites its frames once, then publishes the current frame through a shared
+browser canvas source. The sprite is downloaded from
+[Pokémon Showdown](https://play.pokemonshowdown.com/sprites/ani/pikachu.gif);
+see [`assets/README.md`](assets/README.md) for asset notes.
+
+```go
+var animation *wasmdraw.GIF = wasmdraw.LoadGIF("/assets/animation.gif")
+
+ctx.OnFrame = func(dt, width, height float64) {
+	ctx.DrawImage(animation, 40, 40, 160, 160)
+}
+
+animation.Pause()
+animation.Play()
+animation.Reverse()
+animation.SetSpeed(1.5)
+animation.SeekFrame(12)
+```
+
+Canvas 2D drawing advances the shared source automatically. WebGL callers can
+use `UpdateGIFTexture` once per frame; it allocates the texture on first use
+and uploads only when the selected GIF frame changes. GIF URLs must be
+same-origin or permit CORS because decoding uses `fetch`.
+
 ## OffscreenCanvas
 
 An offscreen context records commands without starting its own animation

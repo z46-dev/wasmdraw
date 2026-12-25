@@ -30,6 +30,12 @@ var (
 	//go:embed cube.frag
 	CubeFragment string
 
+	//go:embed pyramid.vert
+	PyramidVertex string
+
+	//go:embed pyramid.frag
+	PyramidFragment string
+
 	//go:embed solar.vert
 	SolarVertex string
 

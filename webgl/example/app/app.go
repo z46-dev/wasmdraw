@@ -11,7 +11,7 @@ import (
 	"github.com/z46-dev/wasmdraw/webgl"
 )
 
-var baseExampleNames = [...]string{"equilateral triangle", "snow", "fireworks", "checker gradients", "mouse swarm particles", "Canvas 2D text texture", "morphing arbitrary path"}
+var baseExampleNames = [...]string{"equilateral triangle", "snow", "fireworks", "checker gradients", "mouse swarm particles", "Canvas 2D text texture", "morphing arbitrary path", "stock-photo textured pyramid"}
 
 type (
 	Example struct {
@@ -28,6 +28,7 @@ type (
 		fireworks                                         *fireworksRenderer
 		snow                                              *snowRenderer
 		swarm                                             *swarmRenderer
+		pyramid                                           Example
 		positionLocation                                  uint32
 		exampleLocation, resolutionLocation, rectLocation *webgl.UniformLocation
 		imageLocation                                     *webgl.UniformLocation
@@ -44,9 +45,11 @@ func New(canvas *wasmdraw.CanvasElement, context *webgl.Context, additional ...E
 	for _, example := range additional {
 		app.names = append(app.names, example.Name)
 	}
+
 	if app.program, err = compileProgram(context, shaders.FullscreenVertex, shaders.FullscreenFragment); err != nil {
 		return
 	}
+
 	app.buffer = context.CreateBuffer()
 	context.BindBuffer(webgl.ArrayBuffer, app.buffer)
 	context.BufferDataFloat32(webgl.ArrayBuffer, []float32{-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1}, webgl.StaticDraw)
@@ -55,21 +58,31 @@ func New(canvas *wasmdraw.CanvasElement, context *webgl.Context, additional ...E
 	app.resolutionLocation = context.GetUniformLocation(app.program, "resolution")
 	app.rectLocation = context.GetUniformLocation(app.program, "textureRect")
 	app.imageLocation = context.GetUniformLocation(app.program, "image")
+
 	if app.showcase, err = createShowcaseTexture(context); err != nil {
 		return
 	}
+
 	if app.metrics, err = newTextTexture(context, 1, 1); err != nil {
 		return
 	}
+
 	if app.polygon, err = newPolygonRenderer(context); err != nil {
 		return
 	}
+
 	if app.fireworks, err = newFireworksRenderer(context); err != nil {
 		return
 	}
+
 	if app.snow, err = newSnowRenderer(context); err != nil {
 		return
 	}
+
+	if app.pyramid, err = NewPyramidExample(canvas, context); err != nil {
+		return
+	}
+
 	app.swarm, err = newSwarmRenderer(canvas, context)
 	context.Enable(webgl.Blend)
 	context.BlendFunc(webgl.SrcAlpha, webgl.OneMinusSrcAlpha)
@@ -141,6 +154,8 @@ func (a *Application) Draw(dt, width, height float64) {
 		a.drawFullscreen(1, a.showcase.texture, width, height)
 	case 6:
 		a.polygon.Draw(dt, width, height)
+	case 7:
+		a.pyramid.Draw(dt, width, height, a.previousExample != a.example)
 	default:
 		var example Example = a.additional[a.example-len(baseExampleNames)]
 		example.Draw(dt, width, height, a.previousExample != a.example)

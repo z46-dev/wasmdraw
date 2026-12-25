@@ -150,6 +150,7 @@ func NewContext(canvas *wasmdraw.CanvasElement, contextID string, options *Optio
 		context.executor = newExecutor(context.value)
 		context.jsBuffer = js.Undefined()
 		context.nextID = 0
+		context.gifTextures = nil
 		if context.OnContextRestored != nil {
 			context.OnContextRestored()
 		}

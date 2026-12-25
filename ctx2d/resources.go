@@ -63,6 +63,7 @@ func (c *Context) CreatePattern(source wasmdraw.CanvasImageSource, repetition st
 		err = fmt.Errorf("ctx2d.CreatePattern: image source is not ready")
 		return
 	}
+	resource.Prepare()
 
 	c.flush()
 
