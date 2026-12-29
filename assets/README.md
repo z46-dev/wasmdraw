@@ -13,3 +13,5 @@ The photos are offered for use under the [Unsplash License](https://unsplash.com
 
 `pikachu.gif` is used by the Canvas 2D animated GIF example and as the
 WebGL/WebGL2 pyramid base texture. Source: [Pokémon Showdown animated sprite](https://play.pokemonshowdown.com/sprites/ani/pikachu.gif).
+
+`Pikachu.glb` was downloaded from [Nostalgia64's Pikachu model page](https://www.nostalgia64.com/assets/pokemon-champions/models/pikachu/). The page describes its catalogue as educational and notes that availability does not grant redistribution or commercial-use rights; see [Nostalgia64's terms](https://www.nostalgia64.com/terms/) for details.

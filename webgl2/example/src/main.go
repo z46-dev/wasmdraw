@@ -12,7 +12,7 @@ func main() {
 	var (
 		canvas               *wasmdraw.CanvasElement
 		context              *webgl2.Context
-		cube, solar          app.Example
+		cube, solar, model   app.Example
 		procedural, examples []app.Example
 		err                  error
 	)
@@ -32,12 +32,15 @@ func main() {
 	if solar, err = newSolarExample(canvas, context); err != nil {
 		panic(err)
 	}
+	if model, err = app.NewGLBExample(canvas, context.Context); err != nil {
+		panic(err)
+	}
 
 	if procedural, err = newProceduralExamples(context); err != nil {
 		panic(err)
 	}
 
-	examples = append(examples, cube, solar)
+	examples = append(examples, cube, solar, model)
 	examples = append(examples, procedural...)
 
 	if _, err = app.New(canvas, context.Context, examples...); err != nil {

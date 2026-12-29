@@ -10,10 +10,10 @@ import (
 
 func main() {
 	var (
-		canvas  *wasmdraw.CanvasElement
-		context *webgl.Context
-		cube    app.Example
-		err     error
+		canvas      *wasmdraw.CanvasElement
+		context     *webgl.Context
+		cube, model app.Example
+		err         error
 	)
 	if canvas, err = wasmdraw.GetCanvasById("canvas", wasmdraw.DefaultOptions()); err != nil {
 		panic(err)
@@ -24,7 +24,10 @@ func main() {
 	if cube, err = app.NewCubeExample(canvas, context); err != nil {
 		panic(err)
 	}
-	if _, err = app.New(canvas, context, cube); err != nil {
+	if model, err = app.NewGLBExample(canvas, context); err != nil {
+		panic(err)
+	}
+	if _, err = app.New(canvas, context, cube, model); err != nil {
 		panic(err)
 	}
 	select {}

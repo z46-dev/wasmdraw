@@ -15,8 +15,9 @@ var baseExampleNames = [...]string{"equilateral triangle", "snow", "fireworks", 
 
 type (
 	Example struct {
-		Name string
-		Draw func(dt, width, height float64, entered bool)
+		Name   string
+		Draw   func(dt, width, height float64, entered bool)
+		Status func() string
 	}
 
 	Application struct {
@@ -133,7 +134,7 @@ func (a *Application) Draw(dt, width, height float64) {
 	a.metricsElapsed += dt
 	if a.metricsElapsed >= 0.25 || a.metrics.cached == "" {
 		var mean, minimum, maximum float64 = a.context.GetMSPerFrame()
-		a.metrics.UpdateMetrics(a.context, fmt.Sprintf("FPS: %d, ms/frame: %.2f (min: %.2f, max: %.2f), %s Example (TAB to switch)", a.context.GetFPS(), mean, minimum, maximum, a.names[a.example]))
+		a.metrics.UpdateMetrics(a.context, fmt.Sprintf("FPS: %d, ms/frame: %.2f (min: %.2f, max: %.2f), %s Example (TAB to switch)", a.context.GetFPS(), mean, minimum, maximum, a.currentExampleName()))
 		a.metricsElapsed = 0
 	}
 	if a.example != 2 || a.previousExample != 2 {
@@ -162,4 +163,15 @@ func (a *Application) Draw(dt, width, height float64) {
 	}
 	a.drawMetrics(width, height)
 	a.previousExample = a.example
+}
+
+func (a *Application) currentExampleName() (name string) {
+	name = a.names[a.example]
+	if a.example >= len(baseExampleNames) {
+		var example Example = a.additional[a.example-len(baseExampleNames)]
+		if example.Status != nil {
+			name = example.Status()
+		}
+	}
+	return
 }

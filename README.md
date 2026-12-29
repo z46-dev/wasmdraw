@@ -48,6 +48,7 @@ experimental members, so a raw method count would give a misleading result.
 | Canvas 2D | Broad core coverage | Drawing state, transforms, paths and retained `Path2D`, fills/strokes/clipping, text and metrics, gradients/patterns, images, pixel data, hit testing, compositing, shadows, filtering, reset, context attributes, and offscreen canvases | Focus-ring helpers; `Path2D` copy/string constructors and `addPath`; multiple or per-corner `roundRect` radii; and color-space/pixel-format options on image-data operations |
 | WebGL | Near-complete WebGL 1 core | Context options and lifecycle, shaders/programs, buffers, attributes, uniforms, textures, framebuffers/renderbuffers, render state, drawing, queries, readback, and extension access | Some JavaScript overload shapes are represented by typed Go methods instead of one-to-one overloads; newer canvas color-management properties are not exposed |
 | WebGL2 | Broad WebGL 2 coverage, plus the complete WebGL 1 surface | Vertex arrays, instancing, transform feedback, queries, samplers, uniform buffers, multiple render targets, framebuffer blits/invalidation, multisampling, 3D and immutable textures, unsigned uniforms, non-square matrices, and sync objects | Less-common reflection/indexed-query methods, integer constant vertex-attribute setters, and several typed/source overloads for 3D texture upload and pixel readback |
+| GLB | glTF 2.0 scene loading and playback | GLB/glTF buffers and accessors, scenes and node transforms, triangle/line/point primitives, metallic/roughness PBR materials and their textures, embedded/external images, samplers, alpha modes, double-sided materials, skins, morph targets, STEP/LINEAR/CUBICSPLINE animation, and `KHR_texture_transform` | Rendering uses a caller-provided view-projection matrix; material texture slots share the base-color texture coordinate set and transform |
 
 The table tracks API availability, not browser support. A covered call can still
 depend on the browser, GPU, texture format, or WebGL extension in use. Frame-time
@@ -238,6 +239,48 @@ uniforms, and matrices cross from WASM to JavaScript in one copy and one call.
 Resource creation, data uploads, compilation, and queries remain synchronous,
 which keeps browser errors and returned values correct while moving recurring
 work off the expensive boundary.
+
+## GLB models
+
+The `glb` package loads glTF 2.0 `.glb` and `.gltf` files, samples animation
+clips, and renders a scene through the WebGL 1 API shared by WebGL 2:
+
+```go
+model, err := glb.Load(modelBytes)
+if err != nil {
+	panic(err)
+}
+
+renderer, err := glb.NewRenderer(gl, model)
+if err != nil {
+	panic(err)
+}
+
+renderer.SetAnimation(9) // clip index; use AnimationNames to inspect names
+var elapsed float32
+gl.OnFrame = func(dt, width, height float64) {
+	elapsed += float32(dt)
+	if err := renderer.Update(elapsed); err != nil {
+		panic(err)
+	}
+	gl.Viewport(0, 0, int(width), int(height))
+	gl.Clear(webgl.ColorBufferBit | webgl.DepthBufferBit)
+	renderer.Draw(viewProjection)
+}
+```
+
+`modelBytes` can come from a fetch or an embedded file. `viewProjection` is a
+column-major matrix supplied by the application because glTF cameras and
+application camera controls are kept separate. For WebGL2, pass the embedded
+base context as `gl.Context` to `glb.NewRenderer`. Call `renderer.Dispose()` when
+the model is no longer needed.
+
+The repository's [Pikachu GLB](assets/Pikachu.glb) exercises rigged meshes,
+textures, and its 17 animation clips. Its source and the catalogue's
+educational-use terms are listed in [`assets/README.md`](assets/README.md).
+Both WebGL example pages include this model. Drag to orbit, shift-drag or
+right-drag to pan, and use the wheel to zoom; the demo advances through every
+animation clip automatically.
 
 The WebGL example uses TAB to switch between a resolution-independent
 equilateral triangle, Canvas 2D text composited as a GPU texture, checker

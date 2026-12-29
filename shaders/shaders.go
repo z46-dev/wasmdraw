@@ -53,4 +53,10 @@ var (
 
 	//go:embed procedural.frag
 	ProceduralFragment string
+
+	//go:embed glb.vert
+	GLBVertex string
+
+	//go:embed glb.frag
+	GLBFragment string
 )
