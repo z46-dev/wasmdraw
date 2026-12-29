@@ -269,7 +269,10 @@ gl.OnFrame = func(dt, width, height float64) {
 }
 ```
 
-`modelBytes` can come from a fetch or an embedded file. `viewProjection` is a
+`glb.Open(url)` fetches a glTF or GLB and resolves external buffers and images
+relative to that URL. In a browser, a path such as `/assets/model.glb` loads from
+the current site; cross-origin assets must allow browser access with CORS. Use
+`glb.Load(modelBytes)` when the data is already available. `viewProjection` is a
 column-major matrix supplied by the application because glTF cameras and
 application camera controls are kept separate. For WebGL2, pass the embedded
 base context as `gl.Context` to `glb.NewRenderer`. Call `renderer.Dispose()` when

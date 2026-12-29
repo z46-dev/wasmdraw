@@ -2,11 +2,12 @@ package glb
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"math"
-	"os"
-	"path/filepath"
+	"net/http"
+	"net/url"
 	"sync"
 
 	"github.com/qmuntal/gltf"
@@ -54,22 +55,88 @@ func Load(data []byte) (model *Model, err error) {
 	return
 }
 
-// Open reads and decodes a glTF or GLB file from disk.
-func Open(path string) (model *Model, err error) {
-	var document *gltf.Document
-	if document, err = gltf.Open(path); err != nil {
+// Open fetches a glTF or GLB from a URL, including its external resources.
+func Open(resourceURL string) (model *Model, err error) {
+	var baseURL *url.URL
+	if baseURL, err = url.Parse(resourceURL); err != nil {
 		return
 	}
 
-	model = &Model{document: document, images: collectImages(document)}
-	for index, source := range document.Images {
-		if source.URI == "" || source.IsEmbeddedResource() {
+	var data []byte
+	if data, err = fetch(resourceURL); err != nil {
+		return
+	}
+
+	var document gltf.Document
+	if err = gltf.NewDecoder(bytes.NewReader(data)).Decode(&document); err != nil {
+		return
+	}
+
+	for _, buffer := range document.Buffers {
+		if buffer.URI == "" || buffer.IsEmbeddedResource() || len(buffer.Data) > 0 {
 			continue
 		}
 
-		if model.images[index], err = os.ReadFile(filepath.Join(filepath.Dir(path), filepath.FromSlash(source.URI))); err != nil {
+		var reference *url.URL
+		if reference, err = url.Parse(buffer.URI); err != nil {
 			return
 		}
+
+		if buffer.Data, err = fetch(baseURL.ResolveReference(reference).String()); err != nil {
+			return
+		}
+	}
+
+	model = &Model{document: &document, images: collectImages(&document)}
+	for index, source := range document.Images {
+		if len(model.images[index]) > 0 || source.URI == "" || source.IsEmbeddedResource() {
+			continue
+		}
+
+		var reference *url.URL
+		if reference, err = url.Parse(source.URI); err != nil {
+			return
+		}
+
+		if model.images[index], err = fetch(baseURL.ResolveReference(reference).String()); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// fetch reads one URL and reports HTTP and response-body errors.
+func fetch(resourceURL string) (data []byte, err error) {
+	var request *http.Request
+	if request, err = http.NewRequest(http.MethodGet, resourceURL, nil); err != nil {
+		return
+	}
+
+	var response *http.Response
+	if response, err = http.DefaultClient.Do(request); err != nil {
+		return
+	}
+
+	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+		err = fmt.Errorf("glb: GET %q returned %s", resourceURL, response.Status)
+		if closeErr := response.Body.Close(); closeErr != nil {
+			err = errors.Join(err, closeErr)
+		}
+
+		return
+	}
+
+	if data, err = io.ReadAll(response.Body); err != nil {
+		if closeErr := response.Body.Close(); closeErr != nil {
+			err = errors.Join(err, closeErr)
+		}
+
+		return
+	}
+
+	if err = response.Body.Close(); err != nil {
+		return
 	}
 
 	return

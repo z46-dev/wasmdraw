@@ -43,71 +43,35 @@ func NewGLBExample(canvas *wasmdraw.CanvasElement, context *webgl.Context) (exam
 
 func (s *glbExampleState) load() {
 	var (
-		fetch            js.Value = js.Global().Call("fetch", "/assets/Pikachu.glb")
-		responseCallback js.Func  = js.FuncOf(func(this js.Value, arguments []js.Value) (result any) {
-			if len(arguments) == 0 || !arguments[0].Get("ok").Bool() {
-				s.errorMessage = "Could not load /assets/Pikachu.glb"
-				return
-			}
-
-			result = arguments[0].Call("arrayBuffer")
-			return
-		})
-		bytesCallback js.Func = js.FuncOf(func(this js.Value, arguments []js.Value) (result any) {
-			if len(arguments) == 0 {
-				s.errorMessage = "The Pikachu GLB response was empty"
-				return
-			}
-
-			var (
-				array js.Value = js.Global().Get("Uint8Array").New(arguments[0])
-				data  []byte   = make([]byte, array.Get("byteLength").Int())
-			)
-
-			js.CopyBytesToGo(data, array)
-
-			var (
-				model *glb.Model
-				err   error
-			)
-
-			if model, err = glb.Load(data); err != nil {
-				s.errorMessage = err.Error()
-				return
-			}
-
-			if s.renderer, err = glb.NewRenderer(s.context, model); err != nil {
-				s.errorMessage = err.Error()
-				return
-			}
-
-			if model.AnimationCount() > 0 {
-				s.animationNames = model.AnimationNames()
-				s.animation = 0
-				if _, err = s.renderer.SetAnimation(s.animation); err != nil {
-					fmt.Println("GLB animation:", err)
-					return
-				}
-
-				s.animationSpan, err = model.AnimationDuration(s.animation)
-				if err != nil {
-					s.errorMessage = err.Error()
-				}
-			}
-
-			return
-		})
-		catchCallback js.Func = js.FuncOf(func(this js.Value, arguments []js.Value) (result any) {
-			if len(arguments) > 0 {
-				s.errorMessage = arguments[0].Get("message").String()
-			}
-
-			return
-		})
+		resourceURL string = js.Global().Get("URL").New("/assets/Pikachu.glb", js.Global().Get("location").Get("href")).Get("href").String()
+		model       *glb.Model
+		err         error
 	)
 
-	s.callbacks = append(s.callbacks, responseCallback, bytesCallback, catchCallback)
-	fetch.Call("then", responseCallback).Call("then", bytesCallback).Call("catch", catchCallback)
+	if model, err = glb.Open(resourceURL); err != nil {
+		s.errorMessage = err.Error()
+		return
+	}
+
+	if s.renderer, err = glb.NewRenderer(s.context, model); err != nil {
+		s.errorMessage = err.Error()
+		return
+	}
+
+	if model.AnimationCount() == 0 {
+		return
+	}
+
+	s.animationNames, s.animation = model.AnimationNames(), 0
+
+	if _, err = s.renderer.SetAnimation(s.animation); err != nil {
+		s.errorMessage = err.Error()
+		return
+	}
+
+	if s.animationSpan, err = model.AnimationDuration(s.animation); err != nil {
+		s.errorMessage = err.Error()
+	}
 }
 
 func (s *glbExampleState) Status() (status string) {
