@@ -84,7 +84,11 @@ func (s *glbExampleState) load() {
 			if model.AnimationCount() > 0 {
 				s.animationNames = model.AnimationNames()
 				s.animation = 0
-				s.renderer.SetAnimation(s.animation)
+				if _, err = s.renderer.SetAnimation(s.animation); err != nil {
+					fmt.Println("GLB animation:", err)
+					return
+				}
+
 				s.animationSpan, err = model.AnimationDuration(s.animation)
 				if err != nil {
 					s.errorMessage = err.Error()
@@ -203,12 +207,25 @@ func (s *glbExampleState) Draw(dt, width, height float64, entered bool) {
 
 	s.animationTime += float32(dt)
 	if s.animationSpan > 0 && s.animationTime >= s.animationSpan {
-		s.animation = (s.animation + 1) % s.rendererAnimationCount()
-		s.animationTime = 0
-		s.renderer.SetAnimation(s.animation)
-		if duration, err := s.rendererAnimationDuration(s.animation); err == nil {
-			s.animationSpan = duration
+		var nextAnimation int = (s.animation + 1) % s.rendererAnimationCount()
+		if _, err := s.renderer.SetAnimation(nextAnimation); err != nil {
+			fmt.Println("GLB animation:", err)
+			return
 		}
+
+		var (
+			duration float32
+			err      error
+		)
+
+		if duration, err = s.rendererAnimationDuration(nextAnimation); err != nil {
+			fmt.Println("GLB animation:", err)
+			return
+		}
+
+		s.animation = nextAnimation
+		s.animationTime = 0
+		s.animationSpan = duration
 	}
 
 	if err := s.renderer.Update(s.animationTime); err != nil {
